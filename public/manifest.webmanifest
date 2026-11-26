@@ -1,0 +1,10 @@
+{
+  "name": "RLA Tools — Railways of the Lost Atlas",
+  "short_name": "RLA Tools",
+  "description": "Railways of the Lost Atlas のマップ構築・盤面再現・収益計算プレイエイド",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0b1120",
+  "orientation": "any"
+}
