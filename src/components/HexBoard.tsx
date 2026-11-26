@@ -562,7 +562,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
             const phaseCircles = [
               { phaseId: 'yellow', x: -24, fill: '#facc15', val: db.tile.values.yellow },
               { phaseId: 'green', x: -8, fill: '#86efac', val: db.tile.values.green },
-              { phaseId: 'brown', x: 8, fill: '#d8b4fe', val: db.tile.values.brown },
+              { phaseId: 'purple', x: 8, fill: '#d8b4fe', val: db.tile.values.purple },
               { phaseId: 'gray', x: 24, fill: '#e2e8f0', val: db.tile.values.gray },
             ].sort((a, b) => {
               if (mode !== 'revenue') return 0;

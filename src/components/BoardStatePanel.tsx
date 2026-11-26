@@ -625,7 +625,7 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
             </div>
 
             <div className="chip-row" style={{ marginBottom: 8 }}>
-              {(['all', 'yellow', 'green', 'brown', 'gray', 'blue'] as const).map((col) => (
+              {(['all', 'yellow', 'green', 'purple', 'gray', 'blue'] as const).map((col) => (
                 <button
                   key={col}
                   type="button"

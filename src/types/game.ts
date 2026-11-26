@@ -1,4 +1,4 @@
-export type TileColor = 'yellow' | 'green' | 'brown' | 'gray' | 'blue';
+export type TileColor = 'yellow' | 'green' | 'purple' | 'gray' | 'blue';
 
 export type TerrainType = 'plain' | 'hill' | 'mountain' | 'water' | 'offboard' | 'blackBorder' | 'void';
 
@@ -30,12 +30,12 @@ export type CompanyId = MinorId | MajorId;
 
 export type TrainType = '2' | '2P' | '3' | '4' | '5' | '6' | '7' | '∞';
 
-export type GamePhase = 'yellow' | 'green' | 'brown' | 'gray';
+export type GamePhase = 'yellow' | 'green' | 'purple' | 'gray';
 
 export interface PhaseValues {
   yellow: number;
   green: number;
-  brown: number;
+  purple: number;
   gray: number;
 }
 

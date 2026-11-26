@@ -43,7 +43,7 @@ export interface ResolvedHex {
 const COLOR_RANK: Record<TrackTileDef['color'], number> = {
   yellow: 1,
   green: 2,
-  brown: 3,
+  purple: 3,
   gray: 4,
   blue: 1,
 };

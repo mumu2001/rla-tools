@@ -174,7 +174,7 @@ export const TrackTilePreview: React.FC<TrackTilePreviewProps> = ({
         <g pointerEvents="none">
           <circle cx={0} cy={-15.5} r={5.4} fill="#0f172a" />
           <text x={0} y={-13} textAnchor="middle" fontSize={6.5} fontWeight={900} fill="#ffffff">
-            {tile.color === 'yellow' ? 40 : tile.color === 'green' ? 50 : tile.color === 'brown' ? 60 : 70}
+            {tile.color === 'yellow' ? 40 : tile.color === 'green' ? 50 : tile.color === 'purple' ? 60 : 70}
           </text>
           <circle cx={0} cy={15.5} r={5.2} fill="#0f172a" />
           <text x={0} y={18} textAnchor="middle" fontSize={7} fontWeight={900} fill="#ffffff">

@@ -5,7 +5,7 @@ const n = (nodeId: string) => ({ type: 'node' as const, nodeId });
 
 /**
  * Curated 18xx / Railways of the Lost Atlas Track Tile Manifest
- * Covering Yellow (55), Green (43), Brown/Purple (27), Gray (5), and Blue (5) tiles.
+ * Covering Yellow (55), Green (43), Purple (27), Gray (5), and Blue (5) tiles.
  * Edge convention (pointy-top): 0=NE, 1=E, 2=SE, 3=SW, 4=W, 5=NW.
  */
 export const TRACK_TILES: readonly TrackTileDef[] = [
@@ -473,11 +473,11 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
     ],
   },
 
-  // ==================== BROWN / PURPLE ====================
+  // ==================== PURPLE ====================
   {
     id: 'EM-B',
     name: '紫・MINING (40/60 鉱山)',
-    color: 'brown',
+    color: 'purple',
     quantity: 1,
     category: 'special',
     specialFor: 'mine',
@@ -496,7 +496,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: 'NP-B',
     name: '紫・PORT (80 港湾)',
-    color: 'brown',
+    color: 'purple',
     quantity: 1,
     category: 'special',
     specialFor: 'port',
@@ -515,7 +515,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: 'CAP-B',
     name: '紫・キャピタル5出口 (★60)',
-    color: 'brown',
+    color: 'purple',
     quantity: 2,
     category: 'special',
     specialFor: 'capital',
@@ -532,7 +532,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '611',
     name: '紫・都市5出口 (#611)',
-    color: 'brown',
+    color: 'purple',
     quantity: 6,
     category: 'city',
     nodes: [{ id: 'c', kind: 'city', slots: 2, value: 40, x: 0, y: 0 }],
@@ -547,7 +547,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '41',
     name: '紫・分岐 E-W/E-SE/SE-W (#41)',
-    color: 'brown',
+    color: 'purple',
     quantity: 2,
     category: 'plain',
     nodes: [],
@@ -560,7 +560,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '42',
     name: '紫・分岐 NE-E/NE-W/E-W (#42)',
-    color: 'brown',
+    color: 'purple',
     quantity: 2,
     category: 'plain',
     nodes: [],
@@ -573,7 +573,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '43',
     name: '紫・分岐 NE-W/NE-NW/E-W/E-NW (#43)',
-    color: 'brown',
+    color: 'purple',
     quantity: 2,
     category: 'plain',
     nodes: [],
@@ -587,7 +587,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '45',
     name: '紫・分岐 NE-E/NE-SE/E-W/SE-W (#45)',
-    color: 'brown',
+    color: 'purple',
     quantity: 2,
     category: 'plain',
     nodes: [],
@@ -601,7 +601,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '46',
     name: '紫・分岐 NE-SE/NE-W/E-SE/E-W (#46)',
-    color: 'brown',
+    color: 'purple',
     quantity: 2,
     category: 'plain',
     nodes: [],
@@ -615,7 +615,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '47',
     name: '紫・分岐 NE-SE/NE-SW/SE-NW/SW-NW (#47)',
-    color: 'brown',
+    color: 'purple',
     quantity: 2,
     category: 'plain',
     nodes: [],
@@ -629,7 +629,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '39',
     name: '紫・分岐 NE-E/NE-SE/E-SE (#39)',
-    color: 'brown',
+    color: 'purple',
     quantity: 1,
     category: 'plain',
     nodes: [],
@@ -642,7 +642,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '40',
     name: '紫・分岐 NE-SE/NE-W/SE-W (#40)',
-    color: 'brown',
+    color: 'purple',
     quantity: 1,
     category: 'plain',
     nodes: [],
@@ -655,7 +655,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '44',
     name: '紫・分岐 E-SE/E-W/SE-NW/W-NW (#44)',
-    color: 'brown',
+    color: 'purple',
     quantity: 1,
     category: 'plain',
     nodes: [],
@@ -669,7 +669,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: '70',
     name: '紫・分岐 NE-E/NE-SE/E-SW/SE-SW (#70)',
-    color: 'brown',
+    color: 'purple',
     quantity: 1,
     category: 'plain',
     nodes: [],
@@ -683,7 +683,7 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
   {
     id: 'P1',
     name: '紫・分岐 E-SW/E-W/E-NW (P1)',
-    color: 'brown',
+    color: 'purple',
     quantity: 1,
     category: 'plain',
     nodes: [],
@@ -803,7 +803,7 @@ export const TILE_COLOR_META: Record<
     badgeBg: '#bbf7d0',
     badgeText: '#14532d',
   },
-  brown: {
+  purple: {
     labelJa: '紫',
     fill: '#a855f7',
     stroke: '#6b21a8',

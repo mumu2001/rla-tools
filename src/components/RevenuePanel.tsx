@@ -36,7 +36,7 @@ interface RevenuePanelProps {
 const PHASE_LABELS: { id: GamePhase; label: string }[] = [
   { id: 'yellow', label: '黄フェイズ' },
   { id: 'green', label: '緑フェイズ' },
-  { id: 'brown', label: '紫フェイズ' },
+  { id: 'purple', label: '紫フェイズ' },
   { id: 'gray', label: '灰フェイズ' },
 ];
 

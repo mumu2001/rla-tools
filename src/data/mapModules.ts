@@ -11,17 +11,17 @@ export const DISTANT_REVENUE_TILES: readonly DistantRevenueTileDef[] = [
   {
     id: 'DD1',
     label: '30 / 40 / 70 / 100',
-    values: { yellow: 30, green: 40, brown: 70, gray: 100 },
+    values: { yellow: 30, green: 40, purple: 70, gray: 100 },
   },
   {
     id: 'DD2',
     label: '20 / 30 / 50 / 80',
-    values: { yellow: 20, green: 30, brown: 50, gray: 80 },
+    values: { yellow: 20, green: 30, purple: 50, gray: 80 },
   },
   {
     id: 'DD3',
     label: '30 / 60 / 90 / 30',
-    values: { yellow: 30, green: 60, brown: 90, gray: 30 },
+    values: { yellow: 30, green: 60, purple: 90, gray: 30 },
   },
 ] as const;
 
@@ -46,7 +46,7 @@ export function randomizeDistantAssignments(
   return out;
 }
 
-const DEFAULT_DISTANT = { yellow: 0, green: 0, brown: 0, gray: 0 };
+const DEFAULT_DISTANT = { yellow: 0, green: 0, purple: 0, gray: 0 };
 
 const plain = (slotIndex: 0 | 1 | 2): TriHexCellDef => ({
   slotIndex,

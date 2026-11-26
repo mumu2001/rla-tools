@@ -271,7 +271,7 @@ test('checkTilePlacement enforces upgrade order, track preservation, special til
   assert.equal(TRACK_TILE_MAP['291'], undefined);
   assert.equal(TRACK_TILE_MAP['292'], undefined);
   assert.equal(TRACK_TILE_MAP['293'], undefined);
-  assert.equal(TILE_COLOR_META.brown.labelJa, '紫');
+  assert.equal(TILE_COLOR_META.purple.labelJa, '紫');
 
   // Replaced green catalog check: old obsolete green tiles removed, new green track/city/special tiles present
   for (const oldId of ['80', '81', '82', '83', '87', '88', '619', 'LA1', 'LA2']) {
@@ -341,7 +341,7 @@ test('checkTilePlacement enforces upgrade order, track preservation, special til
   assert.equal(checkTilePlacement(npHex, npG, 1, undefined, true, npWorld).valid, false);
   assert.equal(checkTilePlacement(cityHex, npG, 0, undefined, true, world).valid, false);
 
-  // Replaced purple/brown catalog check: old tiles removed, new 15 purple tiles present with exact counts
+  // Replaced purple catalog check: old tiles removed, new 15 purple tiles present with exact counts
   for (const oldPurple of ['63', '611-3', 'LA3', 'LA4']) {
     assert.equal(TRACK_TILE_MAP[oldPurple], undefined);
   }
@@ -577,7 +577,7 @@ test('solveCompanyRevenue evaluates Distant Destination Card values & multi-trai
 
   const resolved = new Map<string, ResolvedHex>();
   for (const [k, b] of testWorld) {
-    resolved.set(k, resolveHex(b, laid[k], undefined, 'brown', TEST_DISTANT_ASSIGNMENTS));
+    resolved.set(k, resolveHex(b, laid[k], undefined, 'purple', TEST_DISTANT_ASSIGNMENTS));
   }
 
   const tokens: Record<string, CompanyId[]> = {
@@ -589,9 +589,9 @@ test('solveCompanyRevenue evaluates Distant Destination Card values & multi-trai
   companies.C.trains = ['2'];
   companies.C.inheritedMinors = [];
 
-  // In brown phase, M26=DD1 offboard = 70 -> 3,0(40) + 4,0(70) = 110
+  // In purple phase, M26=DD1 offboard = 70 -> 3,0(40) + 4,0(70) = 110
   const twoTrain = solveCompanyRevenue(resolved, tokens, companies.C, {
-    phase: 'brown',
+    phase: 'purple',
     ditsCountAsStops: false,
     allowLocalLines: true,
     maxResults: 5,
@@ -601,7 +601,7 @@ test('solveCompanyRevenue evaluates Distant Destination Card values & multi-trai
   // With ON (skip blocked 2,0) + XR (+1 stop -> 3 stops): 0,0(20) + town(10) + [skip 2,0] + 3,0(40) + 4,0(70) = 140
   companies.C.inheritedMinors = ['ON', 'XR'];
   const ovEr = solveCompanyRevenue(resolved, tokens, companies.C, {
-    phase: 'brown',
+    phase: 'purple',
     ditsCountAsStops: false,
     allowLocalLines: true,
     maxResults: 5,
@@ -612,7 +612,7 @@ test('solveCompanyRevenue evaluates Distant Destination Card values & multi-trai
   companies.C.trains = ['2', '2'];
   companies.C.inheritedMinors = [];
   const multi = solveCompanyRevenue(resolved, tokens, companies.C, {
-    phase: 'brown',
+    phase: 'purple',
     ditsCountAsStops: false,
     allowLocalLines: true,
     maxResults: 5,
