@@ -153,8 +153,8 @@ export const BUILTIN_MAP_MODULES: readonly TriHexModuleDef[] = [
         preprintedColor: 'yellow',
         blackBorderEdges: [],
         printedNodes: [
-          { id: 'c2', kind: 'city', slots: 1, value: 30, x: 0, y: -0.36 },
-          { id: 'c', kind: 'city', slots: 1, value: 20, x: 0, y: 0.3 },
+          { id: 'c2', kind: 'city', slots: 1, value: 30, x: 0, y: -0.38 },
+          { id: 'c', kind: 'city', slots: 1, value: 20, x: 0, y: 0.28 },
         ],
         printedSegments: [
           { a: { type: 'node', nodeId: 'c2' }, b: { type: 'node', nodeId: 'c' } },

@@ -57,6 +57,7 @@ import type {
   GameMode,
   HexOverride,
   MajorId,
+  MergePartnerId,
   MinorId,
   PlacedTriHex,
   SolverOptions,
@@ -695,9 +696,10 @@ export function App() {
 
   const handleMergeCompanies = (
     initiatorId: MinorId,
-    partnerId: MinorId,
+    partnerId: MergePartnerId,
     majorId: MajorId
   ) => {
+    const isIndependent = partnerId === 'INDEPENDENT';
     setState((prev) => {
       const merged = executeCompanyMerger(
         prev.tokens,
@@ -707,7 +709,8 @@ export function App() {
         majorId
       );
       const nextSelected =
-        prev.selectedCompanyId === initiatorId || prev.selectedCompanyId === partnerId
+        prev.selectedCompanyId === initiatorId ||
+        (!isIndependent && prev.selectedCompanyId === partnerId)
           ? majorId
           : prev.selectedCompanyId;
       return {
@@ -719,7 +722,11 @@ export function App() {
     });
     setSelectedSolutionIdx(0);
     setFocusedTrainIndex(null);
-    setStatusMsg(`${initiatorId} と ${partnerId} が合併し、${COMPANY_MAP[majorId].nameJa} を設立しました。`);
+    setStatusMsg(
+      isIndependent
+        ? `${initiatorId} が単独で ${COMPANY_MAP[majorId].nameJa} へアップグレードしました。`
+        : `${initiatorId} と ${partnerId} が合併し、${COMPANY_MAP[majorId].nameJa} を設立しました。`
+    );
   };
 
   const handleUpdateSolverOptions = (patch: Partial<SolverOptions>) => {

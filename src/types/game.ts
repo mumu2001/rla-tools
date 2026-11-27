@@ -24,9 +24,11 @@ export type MinorId =
   | 'XR'
   | 'XS';
 
-export type MajorId = 'S' | 'I' | 'C' | 'U' | 'F' | 'E';
+export type MajorId = 'S' | 'I' | 'C' | 'U' | 'F' | 'E' | 'A' | 'L';
 
 export type CompanyId = MinorId | MajorId;
+
+export type MergePartnerId = MinorId | 'INDEPENDENT';
 
 export type TrainType = '2' | '2P' | '3' | '4' | '5' | '6' | '7' | '∞';
 

@@ -353,8 +353,8 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
     category: 'special',
     specialFor: 'mine',
     nodes: [
-      { id: 'c2', kind: 'city', slots: 1, value: 50, x: 0, y: -0.34 },
-      { id: 'c', kind: 'city', slots: 1, value: 30, x: 0, y: 0.4 },
+      { id: 'c2', kind: 'city', slots: 1, value: 50, x: 0, y: -0.38 },
+      { id: 'c', kind: 'city', slots: 1, value: 30, x: 0, y: 0.28 },
     ],
     segments: [
       { a: p(2), b: n('c') },
@@ -482,8 +482,8 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
     category: 'special',
     specialFor: 'mine',
     nodes: [
-      { id: 'c2', kind: 'city', slots: 1, value: 60, x: 0, y: -0.36 },
-      { id: 'c', kind: 'city', slots: 2, value: 40, x: 0, y: 0.36 },
+      { id: 'c2', kind: 'city', slots: 1, value: 60, x: 0, y: -0.38 },
+      { id: 'c', kind: 'city', slots: 2, value: 40, x: 0, y: 0.28 },
     ],
     segments: [
       { a: p(2), b: n('c') },
@@ -501,8 +501,8 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
     category: 'special',
     specialFor: 'port',
     nodes: [
-      { id: 'c2', kind: 'city', slots: 2, value: 80, x: 0.36, y: 0.21 },
-      { id: 'c', kind: 'city', slots: 2, value: 80, x: -0.36, y: 0.21 },
+      { id: 'c2', kind: 'city', slots: 2, value: 80, x: 0.37, y: 0.15 },
+      { id: 'c', kind: 'city', slots: 2, value: 80, x: -0.37, y: 0.15 },
     ],
     segments: [
       { a: p(1), b: n('c2') },
@@ -703,8 +703,8 @@ export const TRACK_TILES: readonly TrackTileDef[] = [
     category: 'special',
     specialFor: 'mine',
     nodes: [
-      { id: 'c2', kind: 'city', slots: 1, value: 70, x: 0, y: -0.36 },
-      { id: 'c', kind: 'city', slots: 2, value: 50, x: 0, y: 0.36 },
+      { id: 'c2', kind: 'city', slots: 1, value: 70, x: 0, y: -0.38 },
+      { id: 'c', kind: 'city', slots: 2, value: 50, x: 0, y: 0.28 },
     ],
     segments: [
       { a: p(1), b: n('c') },

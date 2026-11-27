@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createInitialCompanies, TRAIN_TYPES } from '../src/data/companies.ts';
+import { COMPANY_MAP, createInitialCompanies, MAJOR_COMPANIES, TRAIN_TYPES } from '../src/data/companies.ts';
 import {
   BUILTIN_MAP_MODULES,
   DISTANT_REVENUE_TILES,
@@ -1040,6 +1040,28 @@ test('merger finds track-connected minors, replaces tokens (deduping same city a
     canToggleCompanyToken('F', plainCityHex, undefined, 'c', tokensAtCity, mergedShared.companies, 2).canAdd,
     true
   );
+
+  // Landmarks Majors A (AUTHORITY/ALLIANCE) & L (LEAGUE/LLC) + INDEPENDENT direct upgrade
+  assert.ok(MAJOR_COMPANIES.some((m) => m.id === 'A' && m.name === 'AUTHORITY'));
+  assert.ok(MAJOR_COMPANIES.some((m) => m.id === 'L' && m.name === 'LEAGUE'));
+  assert.equal(COMPANY_MAP.A.altName, 'ALLIANCE');
+  assert.equal(COMPANY_MAP.L.altName, 'LLC');
+
+  const indComps = createInitialCompanies();
+  indComps.SU.trains = ['3'];
+  const indTokens: Record<string, CompanyId[]> = { '5,1:c': ['SU'] };
+  const indMerged = executeCompanyMerger(indTokens, indComps, 'SU', 'INDEPENDENT', 'A');
+  assert.deepEqual(indMerged.tokens['5,1:c'], ['A']);
+  assert.equal(indMerged.freedTokenCount, 0);
+  assert.equal(indMerged.addedTokens, 2);
+  assert.equal(countCompanyTokens(indMerged.tokens, 'A'), 1);
+  assert.equal(indMerged.companies.A.tokenLimit, 3);
+  assert.deepEqual(indMerged.companies.A.inheritedMinors, ['SU']);
+  assert.deepEqual(indMerged.companies.A.trains, ['3']);
+  assert.equal(indMerged.companies.SU.active, false);
+  assert.deepEqual(indMerged.companies.SU.trains, []);
+  assert.equal(isMajorCompanyEstablished('A', indMerged.companies, indMerged.tokens), true);
+  assert.equal(getMergedMinorIds(indMerged.companies).has('SU'), true);
 });
 
 test('OVERNIGHT (ON) skips full-blocked cities with 0 revenue and 0 stop slots consumed', () => {

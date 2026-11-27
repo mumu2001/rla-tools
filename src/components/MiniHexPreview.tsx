@@ -134,6 +134,44 @@ export const TrackTilePreview: React.FC<TrackTilePreviewProps> = ({
           );
         }
         if (slots === 2) {
+          if (tile.specialFor === 'mine') {
+            const leftOff = rotatePt(-5.5, 0);
+            const rightOff = rotatePt(5.5, 0);
+            return (
+              <g key={nd.id}>
+                <rect
+                  x={pt.x - 12}
+                  y={pt.y - 6.5}
+                  width={24}
+                  height={13}
+                  rx={6.5}
+                  transform={rotation ? `rotate(${rotation * 60} ${pt.x} ${pt.y})` : undefined}
+                  fill="#0f172a"
+                />
+                <circle cx={pt.x + leftOff.x} cy={pt.y + leftOff.y} r={5} fill="#fff" />
+                <circle cx={pt.x + rightOff.x} cy={pt.y + rightOff.y} r={5} fill="#fff" />
+              </g>
+            );
+          }
+          if (tile.specialFor === 'port') {
+            const topOff = rotatePt(0, -5.1);
+            const botOff = rotatePt(0, 5.1);
+            return (
+              <g key={nd.id}>
+                <rect
+                  x={pt.x - 5.9}
+                  y={pt.y - 11}
+                  width={11.8}
+                  height={22}
+                  rx={5.9}
+                  transform={rotation ? `rotate(${rotation * 60} ${pt.x} ${pt.y})` : undefined}
+                  fill="#0f172a"
+                />
+                <circle cx={pt.x + topOff.x} cy={pt.y + topOff.y} r={4.7} fill="#fff" />
+                <circle cx={pt.x + botOff.x} cy={pt.y + botOff.y} r={4.7} fill="#fff" />
+              </g>
+            );
+          }
           if (isMultiCity) {
             return (
               <g key={nd.id}>
@@ -183,18 +221,19 @@ export const TrackTilePreview: React.FC<TrackTilePreviewProps> = ({
         </g>
       )}
       {tile.specialFor === 'mine' && (() => {
-        const pos = rotatePt(0.42 * r, 0);
+        const pos = rotatePt(0.45 * r, -0.23 * r);
         return (
           <g transform={`translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`} pointerEvents="none">
-            <circle r={4.8} fill="#fef3c7" stroke="#451a03" strokeWidth={1.2} />
+            <circle r={4.6} fill="#fef3c7" stroke="#451a03" strokeWidth={1.2} />
             <line x1={-2.2} y1={2.2} x2={2.2} y2={-2.2} stroke="#451a03" strokeWidth={1.2} />
             <line x1={2.2} y1={2.2} x2={-2.2} y2={-2.2} stroke="#451a03" strokeWidth={1.2} />
           </g>
         );
       })()}
       {tile.specialFor === 'port' && (() => {
-        const pos = rotatePt(-0.34 * r, -0.25 * r);
-        const revPos = rotatePt(0.32 * r, -0.3 * r);
+        const isTwoSlotPort = tile.nodes.some((n) => (n.slots ?? 1) >= 2);
+        const pos = isTwoSlotPort ? rotatePt(-0.22 * r, -0.55 * r) : rotatePt(-0.34 * r, -0.25 * r);
+        const revPos = isTwoSlotPort ? rotatePt(0.22 * r, -0.55 * r) : rotatePt(0.32 * r, -0.3 * r);
         const val = typeof tile.nodes[0]?.value === 'number' ? tile.nodes[0].value : 60;
         return (
           <g pointerEvents="none">

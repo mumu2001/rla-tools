@@ -259,6 +259,33 @@ export const MAJOR_COMPANIES: readonly CompanyDef[] = [
     powerTitleJa: '合併大企業',
     powerDescJa: '2つの小会社が合併して設立。前身となる小会社の特殊能力を引き継ぐ。',
   },
+  // ==================== LANDMARKS EXPANSION MAJORS ====================
+  {
+    id: 'A',
+    kind: 'major',
+    name: 'AUTHORITY',
+    nameJa: 'AUTHORITY / ALLIANCE (A)',
+    altName: 'ALLIANCE',
+    altNameJa: 'ALLIANCE',
+    color: '#cbd5e1',
+    textColor: '#0f172a',
+    maxTokens: 4,
+    powerTitleJa: '合併大企業',
+    powerDescJa: '2つの小会社が合併（またはINDEPENDENTで単独アップグレード）して設立。前身となる小会社の特殊能力を引き継ぐ。',
+  },
+  {
+    id: 'L',
+    kind: 'major',
+    name: 'LEAGUE',
+    nameJa: 'LEAGUE / LLC (L)',
+    altName: 'LLC',
+    altNameJa: 'LLC',
+    color: '#3f3f46',
+    textColor: '#f8fafc',
+    maxTokens: 4,
+    powerTitleJa: '合併大企業',
+    powerDescJa: '2つの小会社が合併（またはINDEPENDENTで単独アップグレード）して設立。前身となる小会社の特殊能力を引き継ぐ。',
+  },
 ] as const;
 
 export const ALL_COMPANIES: readonly CompanyDef[] = [...MINOR_COMPANIES, ...MAJOR_COMPANIES];

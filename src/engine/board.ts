@@ -9,6 +9,7 @@ import type {
   HexOverride,
   LaidTile,
   MajorId,
+  MergePartnerId,
   MinorId,
   PhaseValues,
   TrackNodeDef,
@@ -407,19 +408,21 @@ export interface MergerResult {
 }
 
 /**
- * Execute a merger of two Minor companies into a Major company:
- * - Replaces both minors' tokens on the board with the Major's tokens
+ * Execute a merger of two Minor companies into a Major company,
+ * or a direct upgrade of a single Minor company when `partnerId === 'INDEPENDENT'`:
+ * - Replaces the merging minor(s)' tokens on the board with the Major's tokens
  * - If both tokens share the same city node, collapses them to 1 Major token (freeing the other slot/token)
- * - Grants the Major company 2 additional tokens (`tokenLimit = replacedCount + 2`)
- * - Transfers all trains from both minor companies to the Major company and records inherited minor traits
+ * - Grants the Major company 2 additional tokens
+ * - Transfers all trains from merging minor company(s) to the Major company and records inherited traits
  */
 export function executeCompanyMerger(
   tokensMap: Record<string, CompanyId[]>,
   companies: Record<CompanyId, CompanyState>,
   initiatorId: MinorId,
-  partnerId: MinorId,
+  partnerId: MergePartnerId,
   majorId: MajorId
 ): MergerResult {
+  const isIndependent = partnerId === 'INDEPENDENT';
   const nextTokens: Record<string, CompanyId[]> = {};
   let rawReplacedCount = 0;
   let placedMajorFromMerge = 0;
@@ -428,7 +431,7 @@ export function executeCompanyMerger(
     const nextList: CompanyId[] = [];
     let hasMajorHere = list.includes(majorId);
     for (const cid of list) {
-      if (cid === initiatorId || cid === partnerId) {
+      if (cid === initiatorId || (!isIndependent && cid === partnerId)) {
         rawReplacedCount += 1;
         if (!hasMajorHere) {
           nextList.push(majorId);
@@ -445,22 +448,25 @@ export function executeCompanyMerger(
   }
 
   const freedTokenCount = rawReplacedCount - placedMajorFromMerge;
-  const mergedTrains: TrainType[] = [
-    ...companies[initiatorId].trains,
-    ...companies[partnerId].trains,
-  ];
+  const mergedTrains: TrainType[] = isIndependent
+    ? [...companies[initiatorId].trains]
+    : [...companies[initiatorId].trains, ...companies[partnerId].trains];
 
   const prevMajor = companies[majorId];
-  const nextTokenLimit = Math.max(COMPANY_MAP[majorId].maxTokens, rawReplacedCount + 2);
+  const nextTokenLimit = isIndependent
+    ? Math.max(COMPANY_MAP[initiatorId].maxTokens, rawReplacedCount) + 2
+    : Math.max(COMPANY_MAP[majorId].maxTokens, rawReplacedCount + 2);
+  const inherited = isIndependent
+    ? [...prevMajor.inheritedMinors, initiatorId]
+    : [...prevMajor.inheritedMinors, initiatorId, partnerId];
+
   const nextCompanies: Record<CompanyId, CompanyState> = {
     ...companies,
     [majorId]: {
       ...prevMajor,
       active: true,
       trains: [...prevMajor.trains, ...mergedTrains],
-      inheritedMinors: Array.from(
-        new Set<MinorId>([...prevMajor.inheritedMinors, initiatorId, partnerId])
-      ),
+      inheritedMinors: Array.from(new Set<MinorId>(inherited)),
       tokenLimit: nextTokenLimit,
     },
     [initiatorId]: {
@@ -468,11 +474,15 @@ export function executeCompanyMerger(
       active: false,
       trains: [],
     },
-    [partnerId]: {
-      ...companies[partnerId],
-      active: false,
-      trains: [],
-    },
+    ...(isIndependent
+      ? {}
+      : {
+          [partnerId]: {
+            ...companies[partnerId],
+            active: false,
+            trains: [],
+          },
+        }),
   };
 
   return {

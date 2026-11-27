@@ -123,12 +123,17 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
         </g>
       )}
 
-      {/* PORT Harbor Anchor Emblem & Shared Revenue Badge (#7 / PORT-G) */}
+      {/* PORT Harbor Anchor Emblem & Shared Revenue Badge (#7 / PORT-G / NP-B) */}
       {((hex.base.feature === 'port' && hex.base.terrain === 'plain') ||
         hex.tileDef?.specialFor === 'port') && (() => {
         const emRot = hex.laidTile?.rotation ?? hex.base.rotation;
-        const anchorPos = rotatePoint(-0.34 * radius, -0.2 * radius, emRot);
-        const revPos = rotatePoint(0.28 * radius, -0.3 * radius, emRot);
+        const isTwoSlotPort = hex.tileDef?.specialFor === 'port' && hex.nodes.some((n) => n.slots >= 2);
+        const anchorPos = isTwoSlotPort
+          ? rotatePoint(-0.22 * radius, -0.55 * radius, emRot)
+          : rotatePoint(-0.34 * radius, -0.2 * radius, emRot);
+        const revPos = isTwoSlotPort
+          ? rotatePoint(0.22 * radius, -0.55 * radius, emRot)
+          : rotatePoint(0.28 * radius, -0.3 * radius, emRot);
         const portVal = hex.nodes.find((n) => n.kind === 'city')?.totalValue ?? 30;
         return (
           <g pointerEvents="none">
@@ -156,9 +161,9 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
         );
       })()}
 
-      {/* MINING Crossed Pickaxes Emblem (#2 / EM-G) */}
+      {/* MINING Crossed Pickaxes Emblem (#2 / EM-G / EM-B / EM-GY) */}
       {(hex.base.feature === 'mine' || hex.tileDef?.specialFor === 'mine') && (() => {
-        const pos = rotatePoint(0.36 * radius, 0, hex.laidTile?.rotation ?? hex.base.rotation);
+        const pos = rotatePoint(0.44 * radius, -0.22 * radius, hex.laidTile?.rotation ?? hex.base.rotation);
         return (
           <g transform={`translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`} pointerEvents="none">
             <circle r={10.5} fill="#fef3c7" stroke="#451a03" strokeWidth={1.6} />
@@ -296,22 +301,29 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
         const slots = Math.max(1, nd.slots);
         const cityNodes = hex.nodes.filter((n) => n.kind === 'city');
         const isMultiCityHex = cityNodes.length > 1;
+        const isMineHex = hex.base.feature === 'mine' || hex.tileDef?.specialFor === 'mine';
+        const isVerticalPortCity = hex.tileDef?.specialFor === 'port' && slots === 2;
+        const shrinkMultiCity = isMultiCityHex && slots >= 2 && !isVerticalPortCity && !isMineHex;
         const slotRadius =
-          slots >= 4 || (isMultiCityHex && slots >= 2)
+          slots >= 4 || shrinkMultiCity
             ? 7.5
             : slots === 3
               ? 8.2
               : slots === 2
                 ? 10
                 : 11;
-        const slotSpacing = slots >= 4 || (isMultiCityHex && slots >= 2) ? 16 : 21;
+        const slotSpacing = slots >= 4 || shrinkMultiCity ? 16 : 21;
         const triCenters: [number, number][] = [
           [0, -10.4],
           [-9.0, 5.2],
           [9.0, 5.2],
         ];
-        const cols = slots <= 2 ? slots : 2;
-        const rows = Math.ceil(slots / 2);
+        const cols = isVerticalPortCity ? 1 : slots <= 2 ? slots : 2;
+        const rows = isVerticalPortCity ? 2 : Math.ceil(slots / 2);
+        const slotOrientRot =
+          isVerticalPortCity || (isMineHex && slots === 2)
+            ? (hex.laidTile?.rotation ?? hex.base.rotation)
+            : 0;
         const isSharedPortTile =
           (hex.base.feature === 'port' && hex.base.terrain === 'plain') ||
           hex.tileDef?.specialFor === 'port';
@@ -346,7 +358,13 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
         const takeBadgePos = () => getVertexBadgePos(sortedVertices[nextSlotCursor++ % 6]);
 
         let revBadgePos = showExternalBadge ? takeBadgePos() : { x: 0, y: 0 };
-        if (isMultiCityHex && !isSharedPortTile) {
+        if (isMineHex && showExternalBadge) {
+          const emRot = hex.laidTile?.rotation ?? hex.base.rotation;
+          revBadgePos =
+            nd.id === 'c2'
+              ? rotatePoint(-0.44 * radius, 0, emRot)
+              : rotatePoint(0, 0.45 * radius, emRot);
+        } else if (isMultiCityHex && !isSharedPortTile) {
           const other = cityNodes.find((n) => n.id !== nd.id);
           if (other) {
             const dx = other.x - nd.x;
@@ -404,7 +422,8 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
                   y={-boxH / 2}
                   width={boxW}
                   height={boxH}
-                  rx={rows === 1 ? boxH / 2 : 9.5}
+                  rx={rows === 1 ? boxH / 2 : cols === 1 ? boxW / 2 : 9.5}
+                  transform={slotOrientRot ? `rotate(${slotOrientRot * 60})` : undefined}
                   fill="#0f172a"
                   stroke={stopMark ? stopMark.color : 'none'}
                   strokeWidth={stopMark ? 2.5 : 0}
@@ -414,11 +433,14 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
 
             {Array.from({ length: slots }).map((_, sIdx) => {
               const col = sIdx % cols;
-              const row = Math.floor(sIdx / 2);
-              const [sx, sy] =
+              const row = Math.floor(sIdx / cols);
+              const [rawSx, rawSy] =
                 slots === 3
                   ? triCenters[sIdx]
                   : [(col - (cols - 1) / 2) * slotSpacing, (row - (rows - 1) / 2) * slotSpacing];
+              const rotSlot = slotOrientRot ? rotatePoint(rawSx, rawSy, slotOrientRot) : { x: rawSx, y: rawSy };
+              const sx = rotSlot.x;
+              const sy = rotSlot.y;
               const tokId = toks[sIdx];
               const comp = tokId ? COMPANY_MAP[tokId] : undefined;
               const renderCapitalInSlot = nd.isCapital && !hex.tileDef && !comp && sIdx === 0;
@@ -448,7 +470,7 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
                     <text
                       y={
                         comp.kind === 'major'
-                          ? slots >= 3 || (isMultiCityHex && slots >= 2)
+                          ? slots >= 3 || shrinkMultiCity
                             ? 3.8
                             : 4.8
                           : 3.5
@@ -456,10 +478,10 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
                       textAnchor="middle"
                       fontSize={
                         comp.kind === 'major'
-                          ? slots >= 3 || (isMultiCityHex && slots >= 2)
+                          ? slots >= 3 || shrinkMultiCity
                             ? 10.5
                             : 13.5
-                          : slots >= 3 || (isMultiCityHex && slots >= 2)
+                          : slots >= 3 || shrinkMultiCity
                             ? 7.5
                             : 9
                       }

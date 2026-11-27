@@ -22,6 +22,7 @@ import type {
   HexOverride,
   LaidTile,
   MajorId,
+  MergePartnerId,
   MinorId,
   TileColor,
 } from '../types/game';
@@ -48,7 +49,7 @@ interface BoardStatePanelProps {
   onRemoveTile: (hexKey: string) => void;
   onToggleToken: (hexKey: string, nodeId: string, companyId: CompanyId) => void;
   onUpdateHexOverride: (hexKey: string, override: HexOverride) => void;
-  onMergeCompanies: (initiatorId: MinorId, partnerId: MinorId, majorId: MajorId) => void;
+  onMergeCompanies: (initiatorId: MinorId, partnerId: MergePartnerId, majorId: MajorId) => void;
 }
 
 export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
@@ -76,7 +77,7 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
   const [colorFilter, setColorFilter] = useState<'all' | TileColor>('all');
   const [mergerTarget, setMergerTarget] = useState<{ hexKey: string; minorId: MinorId } | null>(null);
   const [selectedMergeMajorId, setSelectedMergeMajorId] = useState<MajorId | ''>('');
-  const [selectedMergePartnerId, setSelectedMergePartnerId] = useState<MinorId | ''>('');
+  const [selectedMergePartnerId, setSelectedMergePartnerId] = useState<MergePartnerId | ''>('');
 
   const mergedMinorIds = useMemo(() => getMergedMinorIds(companies), [companies]);
 
@@ -184,10 +185,11 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
       ? selectedMergeMajorId
       : (availableMajorsForMerger[0]?.id as MajorId | undefined) ?? '';
 
-  const effectiveMergePartnerId: MinorId | '' =
-    selectedMergePartnerId && connectedPartnerMinors.includes(selectedMergePartnerId)
+  const effectiveMergePartnerId: MergePartnerId =
+    selectedMergePartnerId === 'INDEPENDENT' ||
+    (selectedMergePartnerId && connectedPartnerMinors.includes(selectedMergePartnerId))
       ? selectedMergePartnerId
-      : connectedPartnerMinors[0] ?? '';
+      : connectedPartnerMinors[0] ?? 'INDEPENDENT';
 
   return (
     <div className="panel-stack">
@@ -373,41 +375,41 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
                     <span className="sub-label" style={{ marginBottom: 0 }}>
-                      ネットワーク接続中のマイナー会社
+                      合併相手（接続中のマイナー会社 / INDEPENDENT）
                     </span>
                     <select
                       className="select-full"
                       value={effectiveMergePartnerId}
-                      onChange={(e) => setSelectedMergePartnerId(e.target.value as MinorId)}
-                      disabled={connectedPartnerMinors.length === 0}
+                      onChange={(e) => setSelectedMergePartnerId(e.target.value as MergePartnerId)}
                     >
-                      {connectedPartnerMinors.length === 0 ? (
-                        <option value="">接続しているマイナー会社がありません</option>
-                      ) : (
-                        connectedPartnerMinors.map((mid) => {
-                          const def = COMPANY_MAP[mid];
-                          const tr = companies[mid].trains;
-                          return (
-                            <option key={mid} value={mid}>
-                              {def.nameJa} {tr.length > 0 ? `[列車: ${tr.join(',')}]` : ''}
-                            </option>
-                          );
-                        })
-                      )}
+                      {connectedPartnerMinors.map((mid) => {
+                        const def = COMPANY_MAP[mid];
+                        const tr = companies[mid].trains;
+                        return (
+                          <option key={mid} value={mid}>
+                            {def.nameJa} {tr.length > 0 ? `[列車: ${tr.join(',')}]` : ''}
+                          </option>
+                        );
+                      })}
+                      <option value="INDEPENDENT">
+                        INDEPENDENT（1社単独でメジャー設立）
+                      </option>
                     </select>
                   </label>
 
                   <p className="hint-text" style={{ marginTop: 0 }}>
-                    両社のトークンを新会社のトークンに置換します（同一都市に2個ある場合は一方をフリートークン化）。新会社に追加トークン2個を付与し、両社の列車を統合します。
+                    {effectiveMergePartnerId === 'INDEPENDENT'
+                      ? '選択したマイナー1社のトークンを新会社のトークンに置換して直接アップグレードします（追加トークン2個を付与し、列車を引き継ぎます）。'
+                      : '両社のトークンを新会社のトークンに置換します（同一都市に2個ある場合は一方をフリートークン化）。新会社に追加トークン2個を付与し、両社の列車を統合します。'}
                   </p>
 
                   <div className="btn-row">
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      disabled={!effectiveMergeMajorId || !effectiveMergePartnerId}
+                      disabled={!effectiveMergeMajorId}
                       onClick={() => {
-                        if (!effectiveMergeMajorId || !effectiveMergePartnerId) return;
+                        if (!effectiveMergeMajorId) return;
                         onMergeCompanies(
                           activeMergeMinorId,
                           effectiveMergePartnerId,
