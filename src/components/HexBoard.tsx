@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BUILTIN_MAP_MODULES, DISTANT_REVENUE_TILE_MAP } from '../data/mapModules';
 import { ROUTE_COLORS } from '../data/routeColors';
 import { resolveHex, type ResolvedHex } from '../engine/board';
 import {
+  clampBoardZoom,
+  computeAnchoredZoom,
   getTriHexWorldCoords,
   hexKey,
   hexToPixel,
@@ -99,11 +101,20 @@ export const HexBoard: React.FC<HexBoardProps> = ({
 }) => {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
+  const viewRef = useRef({ pan: { x: 0, y: 0 }, zoom: 1 });
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const activePointersRef = useRef<Map<number, { clientX: number; clientY: number }>>(new Map());
+  const pinchRef = useRef<{
+    startDist: number;
+    startFocalSvg: { x: number; y: number };
+    origPan: { x: number; y: number };
+    origZoom: number;
+  } | null>(null);
+  const suppressNextClickRef = useRef(0);
   const panDragRef = useRef<{
     pointerId: number;
-    startX: number;
-    startY: number;
+    startSvgX: number;
+    startSvgY: number;
     origPanX: number;
     origPanY: number;
     moved: boolean;
@@ -270,7 +281,14 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     return { highlightedSegments: segs, highlightedStops: stops };
   }, [mode, activeSolution, focusedTrainIndex]);
 
-  const clientToBoardCoords = (clientX: number, clientY: number) => {
+  const setView = useCallback((nextPan: { x: number; y: number }, nextZoom: number) => {
+    const clampedZoom = Number(clampBoardZoom(nextZoom).toFixed(4));
+    viewRef.current = { pan: nextPan, zoom: clampedZoom };
+    setPan(nextPan);
+    setZoom(clampedZoom);
+  }, []);
+
+  const clientToSvgCoords = useCallback((clientX: number, clientY: number) => {
     const svg = svgRef.current;
     if (!svg) return { x: 0, y: 0 };
     const ctm = svg.getScreenCTM();
@@ -279,13 +297,22 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     pt.x = clientX;
     pt.y = clientY;
     const svgPt = pt.matrixTransform(ctm.inverse());
-    return {
-      x: (svgPt.x - pan.x) / zoom,
-      y: (svgPt.y - pan.y) / zoom,
-    };
-  };
+    return { x: svgPt.x, y: svgPt.y };
+  }, []);
 
-  const setDraggingState = (active: boolean) => {
+  const clientToBoardCoords = useCallback(
+    (clientX: number, clientY: number) => {
+      const svgPt = clientToSvgCoords(clientX, clientY);
+      const { pan: curPan, zoom: curZoom } = viewRef.current;
+      return {
+        x: (svgPt.x - curPan.x) / curZoom,
+        y: (svgPt.y - curPan.y) / curZoom,
+      };
+    },
+    [clientToSvgCoords]
+  );
+
+  const setDraggingState = useCallback((active: boolean) => {
     if (typeof document === 'undefined') return;
     if (active) {
       document.body.classList.add('is-dragging-board');
@@ -293,29 +320,128 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     } else {
       document.body.classList.remove('is-dragging-board');
     }
-  };
+  }, []);
 
   useEffect(() => {
     return () => setDraggingState(false);
-  }, []);
+  }, [setDraggingState]);
 
-  // Pan handlers on background SVG
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.ctrlKey
+        ? Math.exp(-e.deltaY * 0.01)
+        : e.deltaY < 0
+          ? 1.1
+          : 0.9;
+      const focalSvg = clientToSvgCoords(e.clientX, e.clientY);
+      const next = computeAnchoredZoom(
+        viewRef.current.pan,
+        viewRef.current.zoom,
+        focalSvg,
+        focalSvg,
+        viewRef.current.zoom * factor
+      );
+      viewRef.current = next;
+      setPan(next.pan);
+      setZoom(next.zoom);
+    };
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    svg.addEventListener('gesturestart', preventGesture, { passive: false });
+    svg.addEventListener('gesturechange', preventGesture, { passive: false });
+    return () => {
+      svg.removeEventListener('wheel', onWheel);
+      svg.removeEventListener('gesturestart', preventGesture);
+      svg.removeEventListener('gesturechange', preventGesture);
+    };
+  }, [clientToSvgCoords]);
+
+  const startPinchIfTwoPointers = () => {
+    if (activePointersRef.current.size !== 2) return;
+    const pts = Array.from(activePointersRef.current.entries());
+    const [id1, p1] = pts[0];
+    const [id2, p2] = pts[1];
+    const startDist = Math.max(1, Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY));
+    const startFocalSvg = clientToSvgCoords(
+      (p1.clientX + p2.clientX) / 2,
+      (p1.clientY + p2.clientY) / 2
+    );
+    pinchRef.current = {
+      startDist,
+      startFocalSvg,
+      origPan: viewRef.current.pan,
+      origZoom: viewRef.current.zoom,
+    };
+    panDragRef.current = null;
+    draftDragRef.current = null;
+    setDraggingState(true);
+    for (const pid of [id1, id2]) {
+      try {
+        svgRef.current?.setPointerCapture(pid);
+      } catch {
+        // ignore if pointer is no longer active
+      }
+    }
+  };
+
+  // Pan & pinch-zoom handlers on background SVG
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    activePointersRef.current.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+    if (activePointersRef.current.size >= 2) {
+      if (activePointersRef.current.size === 2) {
+        startPinchIfTwoPointers();
+      }
+      return;
+    }
+    const startSvg = clientToSvgCoords(e.clientX, e.clientY);
     panDragRef.current = {
       pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      origPanX: pan.x,
-      origPanY: pan.y,
+      startSvgX: startSvg.x,
+      startSvgY: startSvg.y,
+      origPanX: viewRef.current.pan.x,
+      origPanY: viewRef.current.pan.y,
       moved: false,
     };
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+    }
+    if (pinchRef.current && activePointersRef.current.size >= 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const p1 = pts[0];
+      const p2 = pts[1];
+      const currDist = Math.max(1, Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY));
+      const currFocalSvg = clientToSvgCoords(
+        (p1.clientX + p2.clientX) / 2,
+        (p1.clientY + p2.clientY) / 2
+      );
+      const { startDist, startFocalSvg, origPan, origZoom } = pinchRef.current;
+      const next = computeAnchoredZoom(
+        origPan,
+        origZoom,
+        startFocalSvg,
+        currFocalSvg,
+        origZoom * (currDist / startDist)
+      );
+      viewRef.current = next;
+      setPan(next.pan);
+      setZoom(next.zoom);
+      suppressNextClickRef.current = Date.now() + 250;
+      return;
+    }
+
     const d = panDragRef.current;
     if (!d || d.pointerId !== e.pointerId) return;
-    const dx = e.clientX - d.startX;
-    const dy = e.clientY - d.startY;
+    const currSvg = clientToSvgCoords(e.clientX, e.clientY);
+    const dx = currSvg.x - d.startSvgX;
+    const dy = currSvg.y - d.startSvgY;
     if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
       if (!d.moved) {
         d.moved = true;
@@ -326,21 +452,56 @@ export const HexBoard: React.FC<HexBoardProps> = ({
           // ignore if pointer is no longer active
         }
       }
-      setPan({ x: d.origPanX + dx, y: d.origPanY + dy });
+      const nextPan = { x: d.origPanX + dx, y: d.origPanY + dy };
+      viewRef.current = { ...viewRef.current, pan: nextPan };
+      setPan(nextPan);
     }
   };
 
-  const handlePointerUp = () => {
-    panDragRef.current = null;
-    setDraggingState(false);
+  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (pinchRef.current) {
+      suppressNextClickRef.current = Date.now() + 250;
+      if (activePointersRef.current.size === 1) {
+        const [remId, remPos] = Array.from(activePointersRef.current.entries())[0];
+        const remSvg = clientToSvgCoords(remPos.clientX, remPos.clientY);
+        pinchRef.current = null;
+        panDragRef.current = {
+          pointerId: remId,
+          startSvgX: remSvg.x,
+          startSvgY: remSvg.y,
+          origPanX: viewRef.current.pan.x,
+          origPanY: viewRef.current.pan.y,
+          moved: true,
+        };
+      } else if (activePointersRef.current.size === 0) {
+        pinchRef.current = null;
+        panDragRef.current = null;
+        setDraggingState(false);
+      }
+      return;
+    }
+
+    if (panDragRef.current?.pointerId === e.pointerId) {
+      if (panDragRef.current.moved) {
+        suppressNextClickRef.current = Date.now() + 150;
+      }
+      panDragRef.current = null;
+    }
+    if (activePointersRef.current.size === 0) {
+      setDraggingState(false);
+    }
   };
 
   // Draft module drag & tap-to-rotate handlers
   const handleDraftPointerDown = (e: React.PointerEvent<SVGGElement>) => {
     if (!draftPlacement) return;
+    if (activePointersRef.current.size >= 1) {
+      // Second finger landed on draft module: let parent SVG handle two-finger pinch
+      return;
+    }
     e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDraggingState(true);
+    activePointersRef.current.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
     const boardPt = clientToBoardCoords(e.clientX, e.clientY);
     const grabHex = pixelToHex(boardPt.x, boardPt.y, HEX_RADIUS);
     draftDragRef.current = {
@@ -357,9 +518,18 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     const dd = draftDragRef.current;
     if (!dd || dd.pointerId !== e.pointerId || !draftPlacement || !onUpdateDraft) return;
     e.stopPropagation();
+    activePointersRef.current.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
     const dist = Math.hypot(e.clientX - dd.startClientX, e.clientY - dd.startClientY);
     if (dist > 8) {
-      dd.moved = true;
+      if (!dd.moved) {
+        dd.moved = true;
+        setDraggingState(true);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
     }
     if (dd.moved) {
       const boardPt = clientToBoardCoords(e.clientX, e.clientY);
@@ -377,6 +547,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
   };
 
   const handleDraftPointerUp = (e: React.PointerEvent<SVGGElement>) => {
+    activePointersRef.current.delete(e.pointerId);
     const dd = draftDragRef.current;
     if (!dd || dd.pointerId !== e.pointerId) return;
     e.stopPropagation();
@@ -387,18 +558,14 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       });
     }
     draftDragRef.current = null;
-    setDraggingState(false);
-  };
-
-  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    const factor = e.deltaY < 0 ? 1.1 : 0.9;
-    setZoom((z) => Math.min(2.4, Math.max(0.4, Number((z * factor).toFixed(2)))));
+    if (activePointersRef.current.size === 0) {
+      setDraggingState(false);
+    }
   };
 
   const resetView = () => {
     if (hexList.length === 0) {
-      setPan({ x: 0, y: 0 });
-      setZoom(1);
+      setView({ x: 0, y: 0 }, 1);
       return;
     }
     let minX = Infinity;
@@ -415,8 +582,20 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     }
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
-    setPan({ x: -cx * 0.9, y: -cy * 0.9 });
-    setZoom(0.9);
+    setView({ x: -cx * 0.9, y: -cy * 0.9 }, 0.9);
+  };
+
+  const adjustZoomCenter = (delta: number) => {
+    const next = computeAnchoredZoom(
+      viewRef.current.pan,
+      viewRef.current.zoom,
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+      Number((viewRef.current.zoom + delta).toFixed(2))
+    );
+    viewRef.current = next;
+    setPan(next.pan);
+    setZoom(next.zoom);
   };
 
   return (
@@ -430,7 +609,11 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
+        onClickCapture={(e) => {
+          if (Date.now() < suppressNextClickRef.current) {
+            e.stopPropagation();
+          }
+        }}
       >
         <defs>
           <pattern id="grid-dots" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -919,7 +1102,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         <button
           type="button"
           className="zoom-btn"
-          onClick={() => setZoom((z) => Math.min(2.4, Number((z + 0.2).toFixed(2))))}
+          onClick={() => adjustZoomCenter(0.2)}
           aria-label="拡大"
         >
           +
@@ -927,7 +1110,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         <button
           type="button"
           className="zoom-btn"
-          onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.2).toFixed(2))))}
+          onClick={() => adjustZoomCenter(-0.2)}
           aria-label="縮小"
         >
           −

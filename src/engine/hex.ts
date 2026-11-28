@@ -173,6 +173,38 @@ export function edgeLinkKey(q1: number, r1: number, edge1: number): string {
   return k1 < k2 ? `${k1}|${k2}` : `${k2}|${k1}`;
 }
 
+export const MIN_BOARD_ZOOM = 0.4;
+export const MAX_BOARD_ZOOM = 2.4;
+
+export function clampBoardZoom(zoom: number): number {
+  return Math.min(MAX_BOARD_ZOOM, Math.max(MIN_BOARD_ZOOM, zoom));
+}
+
+/**
+ * Compute updated `{ pan, zoom }` after zooming to `targetZoom`.
+ * Keeps the board point originally under `startFocalSvg` anchored at `currentFocalSvg`
+ * (supporting both anchored wheel/button zoom and combined two-finger pinch + pan).
+ */
+export function computeAnchoredZoom(
+  origPan: { x: number; y: number },
+  origZoom: number,
+  startFocalSvg: { x: number; y: number },
+  currentFocalSvg: { x: number; y: number },
+  targetZoom: number
+): { pan: { x: number; y: number }; zoom: number } {
+  const safeOrigZoom = origZoom > 0 ? origZoom : 1;
+  const nextZoom = Number(clampBoardZoom(targetZoom).toFixed(4));
+  const worldX = (startFocalSvg.x - origPan.x) / safeOrigZoom;
+  const worldY = (startFocalSvg.y - origPan.y) / safeOrigZoom;
+  return {
+    zoom: nextZoom,
+    pan: {
+      x: Number((currentFocalSvg.x - worldX * nextZoom).toFixed(2)),
+      y: Number((currentFocalSvg.y - worldY * nextZoom).toFixed(2)),
+    },
+  };
+}
+
 /**
  * Build an SVG path between two port midpoints using true circular arcs
  * perpendicular to both hex edges (R=0.5*r for 60° quick curves, R=1.5*r for 120° slow curves).

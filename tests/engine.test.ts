@@ -27,7 +27,18 @@ import {
   resolveHex,
   type ResolvedHex,
 } from '../src/engine/board.ts';
-import { buildPortArcPath, edgeMidpoint, hexKey, hexToPixel, neighborCoord, oppositeEdge, pixelToHex, rotateAxialCW } from '../src/engine/hex.ts';
+import {
+  buildPortArcPath,
+  clampBoardZoom,
+  computeAnchoredZoom,
+  edgeMidpoint,
+  hexKey,
+  hexToPixel,
+  neighborCoord,
+  oppositeEdge,
+  pixelToHex,
+  rotateAxialCW,
+} from '../src/engine/hex.ts';
 import {
   autoGenerateMap,
   buildRemainingModulePool,
@@ -1230,4 +1241,34 @@ test('Landmarks powers: CIRCUS (CI) doubles once per OR, MANIFACTURING (MA) runs
   assert.equal(coCoupleSols[0].totalRevenue, 90);
   assert.equal(coCoupleSols[0].trainRoutes.length, 1);
   assert.ok(coCoupleSols[0].trainRoutes[0].displayLabel?.includes('連結・XR+1'));
+});
+
+test('computeAnchoredZoom preserves pinch focal point, supports pan, and clamps zoom bounds', () => {
+  // Clamp bounds
+  assert.equal(clampBoardZoom(0.1), 0.4);
+  assert.equal(clampBoardZoom(5.0), 2.4);
+
+  // Zoom in 1.5x around focal point (100, -50) while also panning midpoint by (+20, +10)
+  const origPan = { x: 40, y: 10 };
+  const origZoom = 1;
+  const startFocal = { x: 100, y: -50 };
+  const currentFocal = { x: 120, y: -40 };
+  const worldBefore = {
+    x: (startFocal.x - origPan.x) / origZoom,
+    y: (startFocal.y - origPan.y) / origZoom,
+  };
+  const next = computeAnchoredZoom(origPan, origZoom, startFocal, currentFocal, 1.5);
+  assert.equal(next.zoom, 1.5);
+  // The same world coordinate must now lie directly under currentFocal
+  const svgAfter = {
+    x: worldBefore.x * next.zoom + next.pan.x,
+    y: worldBefore.y * next.zoom + next.pan.y,
+  };
+  assert.ok(Math.abs(svgAfter.x - currentFocal.x) < 0.05);
+  assert.ok(Math.abs(svgAfter.y - currentFocal.y) < 0.05);
+
+  // Over-zooming clamps at 2.4 while still keeping focal point accurate
+  const maxed = computeAnchoredZoom(origPan, origZoom, startFocal, startFocal, 4.0);
+  assert.equal(maxed.zoom, 2.4);
+  assert.ok(Math.abs(worldBefore.x * maxed.zoom + maxed.pan.x - startFocal.x) < 0.05);
 });
