@@ -489,6 +489,52 @@ test('isBasicCityTileHex & resolveHex restrict SUBURBAN +10 token to laid basic 
   );
   assert.equal(getSuburbTokenOwnerId(presentWithSu, mergedSu.companies), 'F');
   assert.equal(canPlaceSuburbToken(ch3, laidBasic, undefined, ovOne, presentWithSu, mergedSu.companies).valid, true);
+
+  // Revenue bonus (+10) applies ONLY to SU and a Major inheriting SU, NOT to other companies
+  // M06 at (1,0): SU home at (0,1) [slot 2], basic city at (1,1) [slot 1]
+  const subWorld = buildWorldHexMap(
+    [{ instanceId: 'su', moduleId: 'M06', anchorQ: 1, anchorR: 0, rotation: 0 }],
+    BUILTIN_MAP_MODULES
+  );
+  const subLaid: Record<string, LaidTile> = {
+    '0,1': { tileId: '57', rotation: 1 }, // E-W straight city (20)
+    '1,1': { tileId: '57', rotation: 1 }, // E-W straight basic city (20)
+  };
+  const subResolved = new Map<string, ResolvedHex>();
+  for (const [k, b] of subWorld) {
+    subResolved.set(
+      k,
+      resolveHex(
+        b,
+        subLaid[k],
+        k === '1,1' ? { suburbTokens: 1 } : undefined,
+        'yellow'
+      )
+    );
+  }
+  const subComps = createInitialCompanies();
+  subComps.SU.trains = ['2'];
+  subComps.AG.trains = ['2'];
+  subComps.F.trains = ['2'];
+  subComps.F.inheritedMinors = ['SU', 'XR'];
+  subComps.S.trains = ['2'];
+  subComps.S.inheritedMinors = ['AG', 'ON'];
+
+  const subOpts = { phase: 'yellow' as const, ditsCountAsStops: false, allowLocalLines: false, maxResults: 3 };
+  // SU gets 20 + (20 + 10) = 50
+  assert.equal(solveCompanyRevenue(subResolved, { '0,1:c': ['SU'] }, subComps.SU, subOpts)[0].totalRevenue, 50);
+  // AG does NOT get +10 -> 20 + 20 = 40
+  assert.equal(solveCompanyRevenue(subResolved, { '0,1:c': ['AG'] }, subComps.AG, subOpts)[0].totalRevenue, 40);
+  // Major F inheriting SU gets +10 -> 20 + (20 + 10) = 50
+  assert.equal(
+    solveCompanyRevenue(subResolved, { '0,1:c': ['F'] }, subComps.F, subOpts)[0].totalRevenue,
+    50
+  );
+  // Major S NOT inheriting SU does NOT get +10 -> 20 + 20 = 40
+  assert.equal(
+    solveCompanyRevenue(subResolved, { '0,1:c': ['S'] }, subComps.S, subOpts)[0].totalRevenue,
+    40
+  );
 });
 
 test('canToggleCompanyToken restricts AD to 1 basic city home, XS to 1 extra token, and hides other minors', () => {

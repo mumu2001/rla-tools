@@ -502,7 +502,7 @@ export const HexTileGraphic: React.FC<HexTileGraphicProps> = ({
               <g transform={`translate(${revBadgePos.x}, ${revBadgePos.y})`}>
                 <circle r={9} fill="#0f172a" stroke="#ffffff" strokeWidth={1.3} />
                 <text y={3.3} textAnchor="middle" fontSize={9.2} fontWeight={800} fill="#fde047">
-                  {nd.totalValue}
+                  {nd.baseValue}
                 </text>
               </g>
             )}

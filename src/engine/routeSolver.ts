@@ -163,6 +163,9 @@ export function solveCompanyRevenue(
 
   const hasOvernight = companyHasPower(company, 'ON');
   const hasCircus = companyHasPower(company, 'CI');
+  const hasSuburb = companyHasPower(company, 'SU');
+  const getNodeRevenue = (nd: ResolvedNode): number =>
+    nd.baseValue + (hasSuburb ? nd.suburbBonus : 0);
 
   // 1. Index all internal nodes & check which ports are live across hex boundaries
   const nodeInfoMap = new Map<string, InternalNodeInfo>();
@@ -379,16 +382,17 @@ export function solveCompanyRevenue(
     // Local line options (single city with company's token)
     if (options.allowLocalLines) {
       for (const tokNode of companyTokenNodes) {
-        if (tokNode.node.totalValue > 0) {
+        const localRev = getNodeRevenue(tokNode.node);
+        if (localRev > 0) {
           recordRoute(
-            tokNode.node.totalValue,
+            localRev,
             [
               {
                 hexKey: tokNode.hexKey,
                 nodeId: tokNode.node.id,
                 kind: 'city',
                 label: tokNode.label,
-                revenue: tokNode.node.totalValue,
+                revenue: localRev,
                 isLocal: true,
               },
             ],
@@ -435,30 +439,32 @@ export function solveCompanyRevenue(
       } else if (tn.node.kind === 'town') {
         const nextStops = stopCount + (options.ditsCountAsStops ? 1 : 0);
         if (nextStops <= maxStops) {
+          const townRev = getNodeRevenue(tn.node);
           stopsList.push({
             hexKey: tn.hexKey,
             nodeId: tn.node.id,
             kind: 'town',
             label: tn.label,
-            revenue: tn.node.totalValue,
+            revenue: townRev,
           });
           // Cannot terminate at a town/dit, must continue
-          continueFromNode(tn, nextStops, rev + tn.node.totalValue, hasToken, usedCircus);
+          continueFromNode(tn, nextStops, rev + townRev, hasToken, usedCircus);
           stopsList.pop();
         }
       } else if (tn.node.kind === 'offboard') {
         if (!visitedOffboards.has(tn.offboardGroupId)) {
           const nextHasToken = hasToken || tn.hasCompanyToken;
+          const offRev = getNodeRevenue(tn.node);
           // Normal 1-stop offboard
           const nextStops = stopCount + 1;
           if (nextStops <= maxStops) {
-            const nextRev = rev + tn.node.totalValue;
+            const nextRev = rev + offRev;
             stopsList.push({
               hexKey: tn.hexKey,
               nodeId: tn.node.id,
               kind: 'offboard',
               label: tn.label,
-              revenue: tn.node.totalValue,
+              revenue: offRev,
             });
             if (nextHasToken && stopsList.some((s) => !s.skipped)) {
               recordRoute(nextRev, stopsList, usedSegList, usedLinkList, hexPathList, false, usedCircus);
@@ -467,13 +473,13 @@ export function solveCompanyRevenue(
           }
           // CIRCUS 2-stop doubled offboard
           if (hasCircus && !usedCircus && stopCount + 2 <= maxStops) {
-            const dblRev = rev + tn.node.totalValue * 2;
+            const dblRev = rev + offRev * 2;
             stopsList.push({
               hexKey: tn.hexKey,
               nodeId: tn.node.id,
               kind: 'offboard',
               label: tn.label,
-              revenue: tn.node.totalValue * 2,
+              revenue: offRev * 2,
               doubled: true,
             });
             if (nextHasToken && stopsList.some((s) => !s.skipped)) {
@@ -484,16 +490,17 @@ export function solveCompanyRevenue(
         }
       } else if (tn.node.kind === 'city') {
         const nextHasToken = hasToken || tn.hasCompanyToken;
+        const cityRev = getNodeRevenue(tn.node);
         // Option A1: Count this city as a normal 1-stop
         const nextStops = stopCount + 1;
         if (nextStops <= maxStops) {
-          const nextRev = rev + tn.node.totalValue;
+          const nextRev = rev + cityRev;
           stopsList.push({
             hexKey: tn.hexKey,
             nodeId: tn.node.id,
             kind: 'city',
             label: tn.label,
-            revenue: tn.node.totalValue,
+            revenue: cityRev,
           });
           if (nextHasToken && nextStops >= 2) {
             recordRoute(nextRev, stopsList, usedSegList, usedLinkList, hexPathList, false, usedCircus);
@@ -508,13 +515,13 @@ export function solveCompanyRevenue(
         // Option A2: CIRCUS (CI) — consume 2 stops to count this city twice (2x revenue)
         if (hasCircus && !usedCircus && stopCount + 2 <= maxStops) {
           const dblStops = stopCount + 2;
-          const dblRev = rev + tn.node.totalValue * 2;
+          const dblRev = rev + cityRev * 2;
           stopsList.push({
             hexKey: tn.hexKey,
             nodeId: tn.node.id,
             kind: 'city',
             label: tn.label,
-            revenue: tn.node.totalValue * 2,
+            revenue: cityRev * 2,
             doubled: true,
           });
           if (nextHasToken && dblStops >= 2) {
@@ -630,19 +637,20 @@ export function solveCompanyRevenue(
       }
 
       // Normal 1-stop start
+      const startRev = getNodeRevenue(startNode.node);
       stopsList.push({
         hexKey: startNode.hexKey,
         nodeId: startNode.node.id,
         kind: startNode.node.kind,
         label: startNode.label,
-        revenue: startNode.node.totalValue,
+        revenue: startRev,
       });
       hexPathList.push(startNode.hexKey);
 
       continueFromNode(
         startNode,
         1,
-        startNode.node.totalValue,
+        startRev,
         startNode.hasCompanyToken,
         false
       );
@@ -657,7 +665,7 @@ export function solveCompanyRevenue(
           nodeId: startNode.node.id,
           kind: startNode.node.kind,
           label: startNode.label,
-          revenue: startNode.node.totalValue * 2,
+          revenue: startRev * 2,
           doubled: true,
         });
         hexPathList.push(startNode.hexKey);
@@ -665,7 +673,7 @@ export function solveCompanyRevenue(
         continueFromNode(
           startNode,
           2,
-          startNode.node.totalValue * 2,
+          startRev * 2,
           startNode.hasCompanyToken,
           true
         );

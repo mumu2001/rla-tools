@@ -469,10 +469,10 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
                     <div className="card-title-row" style={{ marginBottom: 6 }}>
                       <span>
                         {nd.kind === 'city'
-                          ? `都市 (収益 ${nd.totalValue} / 枠 ${nd.slots})`
+                          ? `都市 (収益 ${nd.baseValue}${nd.suburbBonus > 0 ? ` +${nd.suburbBonus}(SU)` : ''} / 枠 ${nd.slots})`
                           : nd.kind === 'town'
-                            ? `町 (収益 ${nd.totalValue})`
-                            : `盤外 (収益 ${nd.totalValue})`}
+                            ? `町 (収益 ${nd.baseValue})`
+                            : `盤外 (収益 ${nd.baseValue})`}
                       </span>
                       {nd.kind === 'city' && fixedMinorTokens.length > 0 && (
                         <div className="chip-row">

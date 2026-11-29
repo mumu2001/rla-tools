@@ -77,6 +77,7 @@ export const RevenuePanel: React.FC<RevenuePanelProps> = ({
   const hasCircus = companyHasPower(company, 'CI');
   const hasManufacturing = companyHasPower(company, 'MA');
   const hasCoupling = companyHasPower(company, 'CO');
+  const hasSuburb = companyHasPower(company, 'SU');
 
   const shareDivisor = company.kind === 'minor' ? 5 : 10;
 
@@ -263,6 +264,11 @@ export const RevenuePanel: React.FC<RevenuePanelProps> = ({
           {hasCoupling && (
             <span className="pill" title="1両時は2両以上へ分割 / 2両以上時は任意列車を連結して運行可">
               CO: 分割/連結
+            </span>
+          )}
+          {hasSuburb && (
+            <span className="pill" title="郊外トークン (+10) が置かれた基本都市タイルの収益を+10します">
+              SU: +10郊外
             </span>
           )}
         </div>
