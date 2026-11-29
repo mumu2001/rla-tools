@@ -10,6 +10,7 @@ import type {
   LaidTile,
   MajorId,
   MergePartnerId,
+  MergerRecord,
   MinorId,
   PhaseValues,
   TrackNodeDef,
@@ -405,6 +406,12 @@ export interface MergerResult {
   freedTokenCount: number;
   addedTokens: number;
   mergedTrains: TrainType[];
+  record: MergerRecord;
+}
+
+export interface UndoMergerResult {
+  tokens: Record<string, CompanyId[]>;
+  companies: Record<CompanyId, CompanyState>;
 }
 
 /**
@@ -423,11 +430,21 @@ export function executeCompanyMerger(
   majorId: MajorId
 ): MergerResult {
   const isIndependent = partnerId === 'INDEPENDENT';
+  const affectedIds = new Set<CompanyId>([
+    majorId,
+    initiatorId,
+    ...(isIndependent ? [] : [partnerId]),
+  ]);
+  const restoredNodeTokens: Record<string, CompanyId[]> = {};
   const nextTokens: Record<string, CompanyId[]> = {};
   let rawReplacedCount = 0;
   let placedMajorFromMerge = 0;
 
   for (const [nKey, list] of Object.entries(tokensMap)) {
+    const saved = list.filter((c) => affectedIds.has(c));
+    if (saved.length > 0) {
+      restoredNodeTokens[nKey] = saved;
+    }
     const nextList: CompanyId[] = [];
     let hasMajorHere = list.includes(majorId);
     for (const cid of list) {
@@ -453,6 +470,28 @@ export function executeCompanyMerger(
     : [...companies[initiatorId].trains, ...companies[partnerId].trains];
 
   const prevMajor = companies[majorId];
+  const prevCompanies: Partial<Record<CompanyId, CompanyState>> = {
+    [majorId]: {
+      ...prevMajor,
+      trains: [...prevMajor.trains],
+      inheritedMinors: [...prevMajor.inheritedMinors],
+    },
+    [initiatorId]: {
+      ...companies[initiatorId],
+      trains: [...companies[initiatorId].trains],
+      inheritedMinors: [...companies[initiatorId].inheritedMinors],
+    },
+    ...(isIndependent
+      ? {}
+      : {
+          [partnerId]: {
+            ...companies[partnerId],
+            trains: [...companies[partnerId].trains],
+            inheritedMinors: [...companies[partnerId].inheritedMinors],
+          },
+        }),
+  };
+
   const nextTokenLimit = isIndependent
     ? Math.max(COMPANY_MAP[initiatorId].maxTokens, rawReplacedCount) + 2
     : Math.max(COMPANY_MAP[majorId].maxTokens, rawReplacedCount + 2);
@@ -491,6 +530,60 @@ export function executeCompanyMerger(
     freedTokenCount,
     addedTokens: 2,
     mergedTrains,
+    record: {
+      majorId,
+      initiatorId,
+      partnerId,
+      restoredNodeTokens,
+      prevCompanies,
+    },
+  };
+}
+
+/**
+ * Undo a previously executed company merger using its saved `MergerRecord`.
+ * Removes tokens of the undone major company (including tokens added later) and restores
+ * the pre-merger tokens and company states without disturbing unrelated companies.
+ */
+export function undoCompanyMerger(
+  tokensMap: Record<string, CompanyId[]>,
+  companies: Record<CompanyId, CompanyState>,
+  record: MergerRecord
+): UndoMergerResult {
+  const removeSet = new Set<CompanyId>([record.majorId, record.initiatorId]);
+  if (record.partnerId !== 'INDEPENDENT') {
+    removeSet.add(record.partnerId);
+  }
+
+  const allKeys = new Set<string>([
+    ...Object.keys(tokensMap),
+    ...Object.keys(record.restoredNodeTokens),
+  ]);
+  const nextTokens: Record<string, CompanyId[]> = {};
+
+  for (const nKey of allKeys) {
+    const unrelated = (tokensMap[nKey] ?? []).filter((cid) => !removeSet.has(cid));
+    const restored = record.restoredNodeTokens[nKey] ?? [];
+    const combined = [...unrelated, ...restored];
+    if (combined.length > 0) {
+      nextTokens[nKey] = combined;
+    }
+  }
+
+  const nextCompanies: Record<CompanyId, CompanyState> = { ...companies };
+  for (const [cid, snap] of Object.entries(record.prevCompanies)) {
+    if (snap) {
+      nextCompanies[cid as CompanyId] = {
+        ...snap,
+        trains: [...snap.trains],
+        inheritedMinors: [...snap.inheritedMinors],
+      };
+    }
+  }
+
+  return {
+    tokens: nextTokens,
+    companies: nextCompanies,
   };
 }
 

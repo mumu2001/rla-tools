@@ -25,6 +25,7 @@ import {
   isMajorCompanyEstablished,
   MAX_SUBURB_TOKENS,
   resolveHex,
+  undoCompanyMerger,
   type ResolvedHex,
 } from './engine/board';
 import { rotateEdgeCW } from './engine/hex';
@@ -90,6 +91,7 @@ function createDefaultState(): AppState {
     hexOverrides: {},
     distantAssignments: randomizeDistantAssignments(),
     companies,
+    mergerHistory: [],
     selectedCompanyId: 'C',
     solverOptions: {
       phase: 'green',
@@ -136,6 +138,7 @@ function normalizeRestoredState(base: AppState, parsed: Partial<AppState>): AppS
     tokens,
     distantAssignments: parsed.distantAssignments ?? base.distantAssignments,
     companies,
+    mergerHistory: Array.isArray(parsed.mergerHistory) ? parsed.mergerHistory : [],
     selectedCompanyId: normalizeCompanyId(parsed.selectedCompanyId, base.selectedCompanyId),
     solverOptions: {
       ...base.solverOptions,
@@ -497,6 +500,7 @@ export function App() {
       hexOverrides: {},
       distantAssignments: randomizeDistantAssignments(distantTargets),
       companies: createInitialCompanies(),
+      mergerHistory: [],
     }));
     setSelectedHexKey(null);
     setDraftPlacement(null);
@@ -717,6 +721,7 @@ export function App() {
         ...prev,
         tokens: merged.tokens,
         companies: merged.companies,
+        mergerHistory: [...(prev.mergerHistory ?? []), merged.record],
         selectedCompanyId: nextSelected,
       };
     });
@@ -726,6 +731,36 @@ export function App() {
       isIndependent
         ? `${initiatorId} が単独で ${COMPANY_MAP[majorId].nameJa} へアップグレードしました。`
         : `${initiatorId} と ${partnerId} が合併し、${COMPANY_MAP[majorId].nameJa} を設立しました。`
+    );
+  };
+
+  const handleUndoMerger = (majorId: MajorId) => {
+    const history = state.mergerHistory ?? [];
+    const idx = history.map((r) => r.majorId).lastIndexOf(majorId);
+    if (idx < 0) return;
+    const record = history[idx];
+    setState((prev) => {
+      const prevHist = prev.mergerHistory ?? [];
+      const recIdx = prevHist.map((r) => r.majorId).lastIndexOf(majorId);
+      if (recIdx < 0) return prev;
+      const targetRec = prevHist[recIdx];
+      const undone = undoCompanyMerger(prev.tokens, prev.companies, targetRec);
+      const nextHist = [...prevHist.slice(0, recIdx), ...prevHist.slice(recIdx + 1)];
+      return {
+        ...prev,
+        tokens: undone.tokens,
+        companies: undone.companies,
+        mergerHistory: nextHist,
+        selectedCompanyId:
+          prev.selectedCompanyId === majorId ? targetRec.initiatorId : prev.selectedCompanyId,
+      };
+    });
+    setSelectedSolutionIdx(0);
+    setFocusedTrainIndex(null);
+    setStatusMsg(
+      record.partnerId === 'INDEPENDENT'
+        ? `${COMPANY_MAP[majorId].nameJa} の単独設立を取り消し、${record.initiatorId} に戻しました。`
+        : `${COMPANY_MAP[majorId].nameJa} の合併を取り消し、${record.initiatorId} と ${record.partnerId} に戻しました。`
     );
   };
 
@@ -960,6 +995,7 @@ export function App() {
                   hexOverrides: {},
                   distantAssignments: {},
                   companies: createInitialCompanies(),
+                  mergerHistory: [],
                 }));
                 setSelectedHexKey(null);
                 setDraftPlacement(null);
@@ -977,6 +1013,7 @@ export function App() {
                   hexOverrides: {},
                   distantAssignments: randomizeDistantAssignments(),
                   companies: createInitialCompanies(),
+                  mergerHistory: [],
                 }));
                 setSelectedHexKey(null);
                 setDraftPlacement(null);
@@ -1019,6 +1056,7 @@ export function App() {
               hexOverrides={state.hexOverrides}
               tokensMap={state.tokens}
               companies={state.companies}
+              mergerHistory={state.mergerHistory ?? []}
               enforceRules={tileEnforceRules}
               draftTile={draftTile}
               draftTileValidation={draftTileValidation}
@@ -1031,6 +1069,7 @@ export function App() {
               onToggleToken={handleToggleToken}
               onUpdateHexOverride={handleUpdateHexOverride}
               onMergeCompanies={handleMergeCompanies}
+              onUndoMerger={handleUndoMerger}
             />
           )}
 

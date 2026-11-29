@@ -174,6 +174,16 @@ export interface SolverOptions {
 
 export type GameMode = 'long' | 'short';
 
+export interface MergerRecord {
+  majorId: MajorId;
+  initiatorId: MinorId;
+  partnerId: MergePartnerId;
+  /** Original tokens (for major/initiator/partner) at each hex:node key prior to merger */
+  restoredNodeTokens: Record<string, CompanyId[]>;
+  /** Snapshots of the involved companies' states prior to merger */
+  prevCompanies: Partial<Record<CompanyId, CompanyState>>;
+}
+
 export interface AppState {
   placedModules: PlacedTriHex[];
   customModules: TriHexModuleDef[];
@@ -185,6 +195,7 @@ export interface AppState {
   hexOverrides: Record<string, HexOverride>;
   distantAssignments: DistantAssignments;
   companies: Record<CompanyId, CompanyState>;
+  mergerHistory?: MergerRecord[];
   selectedCompanyId: CompanyId;
   solverOptions: SolverOptions;
 }

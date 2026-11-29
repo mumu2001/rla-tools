@@ -171,6 +171,7 @@ export function applyDecodedMapToState(
     laidTiles: {},
     tokens: homeTokens,
     companies: createInitialCompanies(),
+    mergerHistory: [],
   };
 }
 

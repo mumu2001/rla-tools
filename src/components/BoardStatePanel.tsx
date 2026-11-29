@@ -23,6 +23,7 @@ import type {
   LaidTile,
   MajorId,
   MergePartnerId,
+  MergerRecord,
   MinorId,
   TileColor,
 } from '../types/game';
@@ -38,6 +39,7 @@ interface BoardStatePanelProps {
   hexOverrides: Record<string, HexOverride>;
   tokensMap: Record<string, CompanyId[]>;
   companies: Record<CompanyId, CompanyState>;
+  mergerHistory: readonly MergerRecord[];
   enforceRules: boolean;
   draftTile: DraftTilePlacement | null;
   draftTileValidation: { valid: boolean; reason?: string } | null;
@@ -50,6 +52,7 @@ interface BoardStatePanelProps {
   onToggleToken: (hexKey: string, nodeId: string, companyId: CompanyId) => void;
   onUpdateHexOverride: (hexKey: string, override: HexOverride) => void;
   onMergeCompanies: (initiatorId: MinorId, partnerId: MergePartnerId, majorId: MajorId) => void;
+  onUndoMerger: (majorId: MajorId) => void;
 }
 
 export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
@@ -61,6 +64,7 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
   hexOverrides,
   tokensMap,
   companies,
+  mergerHistory,
   enforceRules,
   draftTile,
   draftTileValidation,
@@ -73,6 +77,7 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
   onToggleToken,
   onUpdateHexOverride,
   onMergeCompanies,
+  onUndoMerger,
 }) => {
   const [colorFilter, setColorFilter] = useState<'all' | TileColor>('all');
   const [mergerTarget, setMergerTarget] = useState<{ hexKey: string; minorId: MinorId } | null>(null);
@@ -240,6 +245,7 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
                 const tokenLimit = compState?.tokenLimit ?? m.maxTokens;
                 const placedCount = countCompanyTokens(tokensMap, m.id);
                 const predecessors = compState?.inheritedMinors ?? [];
+                const canUndo = mergerHistory.some((r) => r.majorId === m.id);
                 return (
                   <div key={m.id} className="company-info-row">
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
@@ -286,6 +292,17 @@ export const BoardStatePanel: React.FC<BoardStatePanelProps> = ({
                           ? ` / +10 ${countSuburbTokens(hexOverrides)}/${MAX_SUBURB_TOKENS}`
                           : ''}
                       </span>
+                      {canUndo && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          style={{ padding: '2px 8px', fontSize: 11 }}
+                          onClick={() => onUndoMerger(m.id as MajorId)}
+                          title="このメジャー会社の合併を取り消して元のマイナー会社へ戻します"
+                        >
+                          合併取消
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

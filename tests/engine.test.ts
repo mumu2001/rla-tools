@@ -25,6 +25,7 @@ import {
   isMajorCompanyEstablished,
   MAX_SUBURB_TOKENS,
   resolveHex,
+  undoCompanyMerger,
   type ResolvedHex,
 } from '../src/engine/board.ts';
 import {
@@ -1073,6 +1074,30 @@ test('merger finds track-connected minors, replaces tokens (deduping same city a
   assert.deepEqual(indMerged.companies.SU.trains, []);
   assert.equal(isMajorCompanyEstablished('A', indMerged.companies, indMerged.tokens), true);
   assert.equal(getMergedMinorIds(indMerged.companies).has('SU'), true);
+
+  // Undo standard merger: removes S tokens (even ones added later), restores AG & ON tokens and trains, keeps unrelated BR token intact
+  const tokensAfterAdd = { ...merged.tokens, '5,1:c': ['S', 'BR'] as CompanyId[] };
+  const undoneStandard = undoCompanyMerger(tokensAfterAdd, merged.companies, merged.record);
+  assert.deepEqual(undoneStandard.tokens['0,1:c'], ['AG']);
+  assert.deepEqual(undoneStandard.tokens['3,1:c'], ['ON']);
+  assert.deepEqual(undoneStandard.tokens['5,1:c'], ['BR']);
+  assert.deepEqual(undoneStandard.companies.AG.trains, ['2', '3']);
+  assert.deepEqual(undoneStandard.companies.ON.trains, ['4']);
+  assert.deepEqual(undoneStandard.companies.S.trains, []);
+  assert.deepEqual(undoneStandard.companies.S.inheritedMinors, []);
+  assert.equal(isMajorCompanyEstablished('S', undoneStandard.companies, undoneStandard.tokens), false);
+
+  // Undo same-city merger (XS + AG -> F): restores both XS and AG tokens on the shared city
+  const undoneShared = undoCompanyMerger(mergedShared.tokens, mergedShared.companies, mergedShared.record);
+  assert.deepEqual(undoneShared.tokens['0,0:c'], ['XS', 'AG']);
+  assert.equal(getMergedMinorIds(undoneShared.companies).has('XS'), false);
+  assert.equal(getMergedMinorIds(undoneShared.companies).has('AG'), false);
+
+  // Undo INDEPENDENT direct upgrade (SU -> A)
+  const undoneInd = undoCompanyMerger(indMerged.tokens, indMerged.companies, indMerged.record);
+  assert.deepEqual(undoneInd.tokens['5,1:c'], ['SU']);
+  assert.deepEqual(undoneInd.companies.SU.trains, ['3']);
+  assert.equal(isMajorCompanyEstablished('A', undoneInd.companies, undoneInd.tokens), false);
 });
 
 test('OVERNIGHT (ON) skips full-blocked cities with 0 revenue and 0 stop slots consumed', () => {
